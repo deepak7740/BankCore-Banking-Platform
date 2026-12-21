@@ -12,4 +12,15 @@ public interface IBankAccountService
 
     Task<List<BankAccount>> GetAccountsByCustomerNumberAsync(
         string customerNumber);
+
+    Task<List<Transaction>> GetTransactionHistoryAsync(
+    string accountNumber);
+
+    Task<BankAccount> DepositAsync(
+        string accountNumber,
+        decimal amount);
+
+    Task<BankAccount> WithdrawAsync(
+        string accountNumber,
+        decimal amount);
 }

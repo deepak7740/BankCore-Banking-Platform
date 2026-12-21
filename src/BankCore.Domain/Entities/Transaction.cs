@@ -7,9 +7,9 @@ public class Transaction
 
     public string TransactionReference { get; private set; }
 
-    public Guid FromAccountId { get; private set; }
+    public Guid? FromAccountId { get; private set; }
 
-    public Guid ToAccountId { get; private set; }
+    public Guid? ToAccountId { get; private set; }
 
     public decimal Amount { get; private set; }
 
@@ -26,6 +26,7 @@ public class Transaction
         Status = string.Empty;
     }
 
+    // Existing transfer constructor
     public Transaction(
         string transactionReference,
         Guid fromAccountId,
@@ -42,7 +43,7 @@ public class Transaction
             throw new ArgumentException("Source and destination accounts must differ.");
 
         if (amount <= 0)
-            throw new ArgumentException("Transaction amount must be greater than zero.");
+            throw new ArgumentException("Amount must be greater than zero.");
 
         Id = Guid.NewGuid();
         TransactionReference = transactionReference.Trim();
@@ -50,6 +51,39 @@ public class Transaction
         ToAccountId = toAccountId;
         Amount = amount;
         TransactionType = "Transfer";
+        Status = "Pending";
+        CreatedAtUtc = DateTime.UtcNow;
+    }
+
+    // Deposit and withdrawal constructor
+    public Transaction(
+        string transactionReference,
+        Guid accountId,
+        decimal amount,
+        string transactionType)
+    {
+        if (string.IsNullOrWhiteSpace(transactionReference))
+            throw new ArgumentException("Transaction reference is required.");
+
+        if (accountId == Guid.Empty)
+            throw new ArgumentException("Valid account ID is required.");
+
+        if (amount <= 0)
+            throw new ArgumentException("Amount must be greater than zero.");
+
+        if (transactionType != "Deposit" && transactionType != "Withdrawal")
+            throw new ArgumentException("Invalid transaction type.");
+
+        Id = Guid.NewGuid();
+        TransactionReference = transactionReference.Trim();
+        Amount = amount;
+        TransactionType = transactionType;
+
+        if (transactionType == "Deposit")
+            ToAccountId = accountId;
+        else
+            FromAccountId = accountId;
+
         Status = "Pending";
         CreatedAtUtc = DateTime.UtcNow;
     }

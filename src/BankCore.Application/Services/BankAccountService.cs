@@ -9,13 +9,16 @@ public class BankAccountService : IBankAccountService
 {
     private readonly ICustomerRepository _customerRepository;
     private readonly IBankAccountRepository _accountRepository;
+    private readonly ITransactionRepository _transactionRepository;
 
     public BankAccountService(
-        ICustomerRepository customerRepository,
-        IBankAccountRepository accountRepository)
+    ICustomerRepository customerRepository,
+    IBankAccountRepository accountRepository,
+    ITransactionRepository transactionRepository)
     {
         _customerRepository = customerRepository;
         _accountRepository = accountRepository;
+        _transactionRepository = transactionRepository;
     }
 
     public async Task<BankAccount> CreateAccountAsync(
@@ -73,4 +76,76 @@ public class BankAccountService : IBankAccountService
         return await _accountRepository
             .GetByCustomerIdAsync(customer.Id);
     }
+
+
+
+
+    public async Task<BankAccount> DepositAsync(
+        string accountNumber,
+        decimal amount)
+    {
+        var account = await _accountRepository
+            .GetByAccountNumberAsync(accountNumber);
+
+        if (account == null)
+            throw new InvalidOperationException("Account not found.");
+
+        account.Deposit(amount);
+
+        var transaction = new Transaction(
+            $"TXN-{Guid.NewGuid():N}",
+            account.Id,
+            amount,
+            "Deposit");
+
+        transaction.MarkCompleted();
+
+        await _transactionRepository.AddAsync(transaction);
+
+        await _accountRepository.SaveChangesAsync();
+
+        return account;
+    }
+
+    public async Task<BankAccount> WithdrawAsync(
+        string accountNumber,
+        decimal amount)
+    {
+        var account = await _accountRepository
+            .GetByAccountNumberAsync(accountNumber);
+
+        if (account == null)
+            throw new InvalidOperationException("Account not found.");
+
+        account.Withdraw(amount);
+
+        var transaction = new Transaction(
+            $"TXN-{Guid.NewGuid():N}",
+            account.Id,
+            amount,
+            "Withdrawal");
+
+        transaction.MarkCompleted();
+
+        await _transactionRepository.AddAsync(transaction);
+
+        await _accountRepository.SaveChangesAsync();
+
+        return account;
+    }
+
+    public async Task<List<Transaction>> GetTransactionHistoryAsync(
+        string accountNumber)
+    {
+        var account = await _accountRepository
+            .GetByAccountNumberAsync(accountNumber);
+
+        if (account == null)
+            throw new InvalidOperationException("Account not found.");
+
+        return await _transactionRepository
+            .GetByAccountIdAsync(account.Id);
+    }
+
+
 }

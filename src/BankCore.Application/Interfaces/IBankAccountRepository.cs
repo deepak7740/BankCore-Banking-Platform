@@ -12,4 +12,5 @@ public interface IBankAccountRepository
     Task<List<BankAccount>> GetByCustomerIdAsync(Guid customerId);
 
     Task AddAsync(BankAccount account);
+    Task SaveChangesAsync();
 }

@@ -146,7 +146,7 @@ namespace BankCore.Infrastructure.Data.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
-                    b.Property<Guid>("FromAccountId")
+                    b.Property<Guid?>("FromAccountId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Status")
@@ -154,7 +154,7 @@ namespace BankCore.Infrastructure.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
-                    b.Property<Guid>("ToAccountId")
+                    b.Property<Guid?>("ToAccountId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("TransactionReference")

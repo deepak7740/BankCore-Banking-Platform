@@ -39,4 +39,9 @@ public class BankAccountRepository : IBankAccountRepository
         await _context.BankAccounts.AddAsync(account);
         await _context.SaveChangesAsync();
     }
+
+    public async Task SaveChangesAsync()
+    {
+        await _context.SaveChangesAsync();
+    }
 }
