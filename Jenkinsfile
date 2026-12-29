@@ -1,4 +1,4 @@
-
+```groovy
 pipeline {
     agent any
 
@@ -21,10 +21,17 @@ pipeline {
             }
         }
 
+        stage('Docker Check') {
+            steps {
+                bat '"C:\\Users\\hp\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" version'
+            }
+        }
+
         stage('Docker Build') {
             steps {
-                bat 'docker build -f src/BankCore.Api/Dockerfile -t bankcore-api:latest .'
+                bat '"C:\\Users\\hp\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" build -f src/BankCore.Api/Dockerfile -t bankcore-api:latest .'
             }
         }
     }
 }
+```
