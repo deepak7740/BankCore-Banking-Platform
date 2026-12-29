@@ -2,6 +2,7 @@
 using System.Security.Cryptography;
 using BankCore.Application.Interfaces;
 using BankCore.Domain.Entities;
+using BankCore.Application.Models;
 
 namespace BankCore.Application.Services;
 
@@ -10,6 +11,7 @@ public class BankAccountService : IBankAccountService
     private readonly ICustomerRepository _customerRepository;
     private readonly IBankAccountRepository _accountRepository;
     private readonly ITransactionRepository _transactionRepository;
+
 
     public BankAccountService(
     ICustomerRepository customerRepository,
@@ -147,5 +149,93 @@ public class BankAccountService : IBankAccountService
             .GetByAccountIdAsync(account.Id);
     }
 
+    public async Task<AccountStatementResult> GetAccountStatementAsync(
+    string accountNumber,
+    DateTime startDate,
+    DateTime endDate)
+    {
+        if (startDate.Date > endDate.Date)
+            throw new ArgumentException("Start date cannot be after end date.");
+
+        var account = await _accountRepository
+            .GetByAccountNumberAsync(accountNumber);
+
+        if (account == null)
+            throw new InvalidOperationException("Account not found.");
+
+        if (account.InitialBalance == null)
+            throw new InvalidOperationException(
+                "Historical statement is unavailable because the account's initial balance is unknown.");
+
+        if (startDate.Date < account.CreatedAtUtc.Date)
+            throw new ArgumentException(
+                "Statement start date cannot be before account creation.");
+
+        var periodStart = startDate.Date;
+        var periodEnd = endDate.Date.AddDays(1).AddTicks(-1);
+
+        decimal openingBalance = account.InitialBalance.Value;
+
+        // Calculate all completed transactions before the statement period.
+        if (periodStart > account.CreatedAtUtc.Date)
+        {
+            var previousTransactions =
+                await _transactionRepository.GetByAccountIdAndDateRangeAsync(
+                    account.Id,
+                    account.CreatedAtUtc,
+                    periodStart.AddTicks(-1));
+
+            foreach (var transaction in previousTransactions)
+            {
+                if (transaction.Status != "Completed")
+                    continue;
+
+                if (transaction.ToAccountId == account.Id)
+                    openingBalance += transaction.Amount;
+
+                if (transaction.FromAccountId == account.Id)
+                    openingBalance -= transaction.Amount;
+            }
+        }
+
+        // Fetch transactions within the selected period.
+        var transactions =
+            await _transactionRepository.GetByAccountIdAndDateRangeAsync(
+                account.Id,
+                periodStart,
+                periodEnd);
+
+        transactions = transactions
+            .Where(x => x.Status == "Completed")
+            .OrderBy(x => x.CreatedAtUtc)
+            .ToList();
+
+        decimal totalDeposits = 0;
+        decimal totalWithdrawals = 0;
+
+        foreach (var transaction in transactions)
+        {
+            if (transaction.ToAccountId == account.Id)
+                totalDeposits += transaction.Amount;
+
+            if (transaction.FromAccountId == account.Id)
+                totalWithdrawals += transaction.Amount;
+        }
+
+        decimal closingBalance =
+            openingBalance + totalDeposits - totalWithdrawals;
+
+        return new AccountStatementResult
+        {
+            AccountNumber = account.AccountNumber,
+            StartDate = periodStart,
+            EndDate = endDate.Date,
+            OpeningBalance = openingBalance,
+            TotalDeposits = totalDeposits,
+            TotalWithdrawals = totalWithdrawals,
+            ClosingBalance = closingBalance,
+            Transactions = transactions
+        };
+    }
 
 }

@@ -205,4 +205,51 @@ public class BankAccountsController : ControllerBase
             return BadRequest(new { message = ex.Message });
         }
     }
+
+    [HttpGet("{accountNumber}/statement")]
+    public async Task<IActionResult> GetAccountStatement(
+    string accountNumber,
+    [FromQuery] DateTime startDate,
+    [FromQuery] DateTime endDate)
+    {
+        try
+        {
+            var result = await _accountService.GetAccountStatementAsync(
+                accountNumber,
+                startDate,
+                endDate);
+
+            var response = new
+            {
+                result.AccountNumber,
+                result.StartDate,
+                result.EndDate,
+                result.OpeningBalance,
+                result.TotalDeposits,
+                result.TotalWithdrawals,
+                result.ClosingBalance,
+
+                Transactions = result.Transactions.Select(transaction =>
+                    new TransactionResponse
+                    {
+                        Id = transaction.Id,
+                        TransactionReference = transaction.TransactionReference,
+                        TransactionType = transaction.TransactionType,
+                        Amount = transaction.Amount,
+                        Status = transaction.Status,
+                        CreatedAtUtc = transaction.CreatedAtUtc
+                    })
+            };
+
+            return Ok(response);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
 }

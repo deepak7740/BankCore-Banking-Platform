@@ -30,4 +30,18 @@ public class TransactionRepository : ITransactionRepository
             .OrderByDescending(x => x.CreatedAtUtc)
             .ToListAsync();
     }
+    public async Task<List<Transaction>> GetByAccountIdAndDateRangeAsync(
+    Guid accountId,
+    DateTime startDate,
+    DateTime endDate)
+    {
+        return await _context.Transactions
+            .Where(x =>
+                (x.FromAccountId == accountId ||
+                 x.ToAccountId == accountId) &&
+                x.CreatedAtUtc >= startDate &&
+                x.CreatedAtUtc <= endDate)
+            .OrderBy(x => x.CreatedAtUtc)
+            .ToListAsync();
+    }
 }

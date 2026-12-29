@@ -16,6 +16,7 @@ public class BankAccount
     public string Status { get; private set; }
 
     public DateTime CreatedAtUtc { get; private set; }
+    public decimal? InitialBalance { get; private set; }
 
     private BankAccount()
     {
@@ -46,6 +47,7 @@ public class BankAccount
         AccountNumber = accountNumber.Trim();
         CustomerId = customerId;
         AccountType = accountType;
+        InitialBalance = openingBalance;
         Balance = openingBalance;
         Status = "Active";
         CreatedAtUtc = DateTime.UtcNow;

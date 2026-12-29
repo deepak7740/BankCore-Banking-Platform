@@ -48,6 +48,10 @@ namespace BankCore.Infrastructure.Data.Migrations
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal?>("InitialBalance")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)

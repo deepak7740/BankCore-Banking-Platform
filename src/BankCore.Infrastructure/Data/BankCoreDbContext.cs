@@ -71,6 +71,9 @@ public class BankCoreDbContext : DbContext
 
             entity.Property(x => x.Balance)
                 .HasPrecision(19, 4);
+            
+            entity.Property(x => x.InitialBalance)
+                .HasPrecision(19, 4);
 
             entity.HasIndex(x => x.CustomerId);
         });

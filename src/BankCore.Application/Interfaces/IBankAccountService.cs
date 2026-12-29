@@ -1,5 +1,6 @@
 ﻿
 using BankCore.Domain.Entities;
+using BankCore.Application.Models;
 
 namespace BankCore.Application.Interfaces;
 
@@ -23,4 +24,8 @@ public interface IBankAccountService
     Task<BankAccount> WithdrawAsync(
         string accountNumber,
         decimal amount);
+    Task<AccountStatementResult> GetAccountStatementAsync(
+    string accountNumber,
+    DateTime startDate,
+    DateTime endDate);
 }
