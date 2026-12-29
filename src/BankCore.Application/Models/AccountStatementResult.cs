@@ -19,4 +19,5 @@ public class AccountStatementResult
     public decimal ClosingBalance { get; set; }
 
     public List<Transaction> Transactions { get; set; } = new();
+    public Guid AccountId { get; set; }
 }

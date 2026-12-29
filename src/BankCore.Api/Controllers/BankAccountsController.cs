@@ -13,13 +13,14 @@ public class BankAccountsController : ControllerBase
 {
     private readonly IBankAccountService _accountService;
     private readonly ITransferService _transferService;
-
+    private readonly IAccountStatementPdfService _statementPdfService;
     public BankAccountsController(
     IBankAccountService accountService,
-    ITransferService transferService)
+    ITransferService transferService, IAccountStatementPdfService statementPdfService)
     {
         _accountService = accountService;
         _transferService = transferService;
+        _statementPdfService = statementPdfService;
     }
 
     [HttpPost]
@@ -242,6 +243,38 @@ public class BankAccountsController : ControllerBase
             };
 
             return Ok(response);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+
+    [HttpGet("{accountNumber}/statement/pdf")]
+    public async Task<IActionResult> DownloadAccountStatementPdf(
+    string accountNumber,
+    [FromQuery] DateTime startDate,
+    [FromQuery] DateTime endDate)
+    {
+        try
+        {
+            var statement = await _accountService.GetAccountStatementAsync(
+                accountNumber,
+                startDate,
+                endDate);
+
+            var pdfBytes = await _statementPdfService.GenerateStatementPdfAsync(
+                statement);
+
+            var fileName =
+                $"BankCore-Statement-{accountNumber}-{startDate:yyyyMMdd}-{endDate:yyyyMMdd}.pdf";
+
+            return File(pdfBytes, "application/pdf", fileName);
         }
         catch (InvalidOperationException ex)
         {

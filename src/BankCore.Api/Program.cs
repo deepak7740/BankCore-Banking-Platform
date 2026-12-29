@@ -4,6 +4,7 @@ using BankCore.Infrastructure.Repositories;
 using BankCore.Application.Interfaces;
 using BankCore.Application.Services;
 using Microsoft.EntityFrameworkCore;
+using BankCore.Infrastructure.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,6 +25,8 @@ builder.Services.AddScoped<ITransactionRepository, TransactionRepository>();
 builder.Services.AddScoped<ILedgerRepository, LedgerRepository>();
 
 builder.Services.AddScoped<ITransferService, TransferService>();
+
+builder.Services.AddScoped<IAccountStatementPdfService,AccountStatementPdfService>();
 
 // Controllers and Swagger
 builder.Services.AddControllers();

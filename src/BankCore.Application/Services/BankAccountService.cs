@@ -234,6 +234,7 @@ public class BankAccountService : IBankAccountService
             TotalDeposits = totalDeposits,
             TotalWithdrawals = totalWithdrawals,
             ClosingBalance = closingBalance,
+            AccountId = account.Id,
             Transactions = transactions
         };
     }
