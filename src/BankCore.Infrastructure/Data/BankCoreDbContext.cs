@@ -1,10 +1,14 @@
 ﻿
 using BankCore.Domain.Entities;
+using BankCore.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace BankCore.Infrastructure.Data;
 
-public class BankCoreDbContext : DbContext
+public class BankCoreDbContext
+    : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>
 {
     public BankCoreDbContext(DbContextOptions<BankCoreDbContext> options)
         : base(options)
@@ -71,7 +75,7 @@ public class BankCoreDbContext : DbContext
 
             entity.Property(x => x.Balance)
                 .HasPrecision(19, 4);
-            
+
             entity.Property(x => x.InitialBalance)
                 .HasPrecision(19, 4);
 
@@ -120,6 +124,19 @@ public class BankCoreDbContext : DbContext
 
             entity.HasIndex(x => x.TransactionId);
             entity.HasIndex(x => x.AccountId);
+        });
+
+        // Application User configuration
+        modelBuilder.Entity<ApplicationUser>(entity =>
+        {
+            entity.HasOne<Customer>()
+                .WithMany()
+                .HasForeignKey(x => x.CustomerId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasIndex(x => x.CustomerId)
+                .IsUnique()
+                .HasFilter("[CustomerId] IS NOT NULL");
         });
     }
 }

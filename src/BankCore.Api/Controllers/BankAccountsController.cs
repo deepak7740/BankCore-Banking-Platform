@@ -4,28 +4,41 @@ using BankCore.Application.Interfaces;
 using BankCore.Application.Services;
 using Microsoft.AspNetCore.Mvc;
 using BankCore.Api.Contracts.Transactions;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace BankCore.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/accounts")]
+[Authorize]
 public class BankAccountsController : ControllerBase
 {
     private readonly IBankAccountService _accountService;
     private readonly ITransferService _transferService;
     private readonly IAccountStatementPdfService _statementPdfService;
+    private readonly IBankAccountRepository _accountRepository;
+    private readonly ICustomerRepository _customerRepository;
+    
     public BankAccountsController(
     IBankAccountService accountService,
-    ITransferService transferService, IAccountStatementPdfService statementPdfService)
+    ITransferService transferService,
+    IAccountStatementPdfService statementPdfService,
+    IBankAccountRepository accountRepository,
+    ICustomerRepository customerRepository)
     {
         _accountService = accountService;
         _transferService = transferService;
         _statementPdfService = statementPdfService;
+        _accountRepository = accountRepository;
+        _customerRepository = customerRepository;
     }
 
     [HttpPost]
     public async Task<IActionResult> CreateAccount([FromBody] CreateBankAccountRequest request)
     {
+        if (!await OwnsCustomerAsync(request.CustomerNumber))
+            return Forbid();
         try
         {
             var account = await _accountService.CreateAccountAsync(
@@ -60,6 +73,8 @@ public class BankAccountsController : ControllerBase
     public async Task<IActionResult> GetAccountsByCustomer(
         string customerNumber)
     {
+        if (!await OwnsCustomerAsync(customerNumber))
+            return Forbid();
         try
         {
             var accounts = await _accountService
@@ -88,6 +103,8 @@ public class BankAccountsController : ControllerBase
     [HttpPost("deposit")]
     public async Task<IActionResult> Deposit(DepositRequest request)
     {
+        if (!await OwnsAccountAsync(request.AccountNumber))
+            return Forbid();
         try
         {
             var account = await _accountService.DepositAsync(
@@ -117,6 +134,8 @@ public class BankAccountsController : ControllerBase
     [HttpPost("withdraw")]
     public async Task<IActionResult> Withdraw(WithdrawalRequest request)
     {
+        if (!await OwnsAccountAsync(request.AccountNumber))
+            return Forbid();
         try
         {
             var account = await _accountService.WithdrawAsync(
@@ -147,6 +166,8 @@ public class BankAccountsController : ControllerBase
     public async Task<IActionResult> GetTransactionHistory(
         string accountNumber)
     {
+        if (!await OwnsAccountAsync(accountNumber))
+            return Forbid();
         try
         {
             var transactions = await _accountService
@@ -213,6 +234,8 @@ public class BankAccountsController : ControllerBase
     [FromQuery] DateTime startDate,
     [FromQuery] DateTime endDate)
     {
+        if (!await OwnsAccountAsync(accountNumber))
+            return Forbid();
         try
         {
             var result = await _accountService.GetAccountStatementAsync(
@@ -261,6 +284,8 @@ public class BankAccountsController : ControllerBase
     [FromQuery] DateTime startDate,
     [FromQuery] DateTime endDate)
     {
+        if (!await OwnsAccountAsync(accountNumber))
+            return Forbid();
         try
         {
             var statement = await _accountService.GetAccountStatementAsync(
@@ -284,5 +309,41 @@ public class BankAccountsController : ControllerBase
         {
             return BadRequest(new { message = ex.Message });
         }
+    }
+    private bool IsAdmin()
+    {
+        return User.IsInRole("Admin");
+    }
+
+    private async Task<bool> OwnsAccountAsync(string accountNumber)
+    {
+        if (IsAdmin())
+            return true;
+
+        var customerIdClaim = User.FindFirst("CustomerId")?.Value;
+
+        if (!Guid.TryParse(customerIdClaim, out var customerId))
+            return false;
+
+        var account = await _accountRepository
+            .GetByAccountNumberAsync(accountNumber);
+
+        return account != null && account.CustomerId == customerId;
+    }
+
+    private async Task<bool> OwnsCustomerAsync(string customerNumber)
+    {
+        if (IsAdmin())
+            return true;
+
+        var customerIdClaim = User.FindFirst("CustomerId")?.Value;
+
+        if (!Guid.TryParse(customerIdClaim, out var customerId))
+            return false;
+
+        var customer = await _customerRepository
+            .GetByCustomerNumberAsync(customerNumber);
+
+        return customer != null && customer.Id == customerId;
     }
 }

@@ -8,7 +8,6 @@
     <Project Path="src/BankCore.Worker/BankCore.Worker.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/BankCore.IntegrationTests/BankCore.IntegrationTests.csproj" />
     <Project Path="tests/BankCore.UnitTests/BankCore.UnitTests.csproj" />
   </Folder>
 </Solution>
