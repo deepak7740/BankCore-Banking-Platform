@@ -12,15 +12,18 @@ namespace BankCore.Api.Controllers;
 public class BankAccountsController : ControllerBase
 {
     private readonly IBankAccountService _accountService;
+    private readonly ITransferService _transferService;
 
-    public BankAccountsController(IBankAccountService accountService)
+    public BankAccountsController(
+    IBankAccountService accountService,
+    ITransferService transferService)
     {
         _accountService = accountService;
+        _transferService = transferService;
     }
 
     [HttpPost]
-    public async Task<IActionResult> CreateAccount(
-        [FromBody] CreateBankAccountRequest request)
+    public async Task<IActionResult> CreateAccount([FromBody] CreateBankAccountRequest request)
     {
         try
         {
@@ -167,5 +170,39 @@ public class BankAccountsController : ControllerBase
         }
     }
 
+    [HttpPost("transfer")]
+    public async Task<IActionResult> Transfer(
+    [FromBody] TransferRequest request)
+    {
+        try
+        {
+            var result = await _transferService.TransferAsync(
+                request.FromAccountNumber,
+                request.ToAccountNumber,
+                request.Amount);
 
+            var response = new TransferResponse
+            {
+                TransactionId = result.TransactionId,
+                TransactionReference = result.TransactionReference,
+                FromAccountNumber = result.FromAccountNumber,
+                ToAccountNumber = result.ToAccountNumber,
+                Amount = result.Amount,
+                FromAccountBalance = result.FromAccountBalance,
+                ToAccountBalance = result.ToAccountBalance,
+                Status = result.Status,
+                CreatedAtUtc = result.CreatedAtUtc
+            };
+
+            return Ok(response);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
 }

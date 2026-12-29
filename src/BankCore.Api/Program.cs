@@ -20,6 +20,11 @@ builder.Services.AddScoped<ICustomerService, CustomerService>();
 builder.Services.AddScoped<IBankAccountService, BankAccountService>();
 
 builder.Services.AddScoped<ITransactionRepository, TransactionRepository>();
+
+builder.Services.AddScoped<ILedgerRepository, LedgerRepository>();
+
+builder.Services.AddScoped<ITransferService, TransferService>();
+
 // Controllers and Swagger
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();

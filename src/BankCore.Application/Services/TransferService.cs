@@ -1,5 +1,5 @@
-﻿
-using BankCore.Application.Interfaces;
+﻿using BankCore.Application.Interfaces;
+using BankCore.Application.Models;
 using BankCore.Domain.Entities;
 using BankCore.Domain.Services;
 
@@ -7,38 +7,42 @@ namespace BankCore.Application.Services;
 
 public class TransferService : ITransferService
 {
-    private readonly List<BankAccount> _accounts;
-
-    private readonly List<Transaction> _transactions = new();
-
-    private readonly List<LedgerEntry> _ledgerEntries = new();
-
+    private readonly IBankAccountRepository _accountRepository;
+    private readonly ITransactionRepository _transactionRepository;
+    private readonly ILedgerRepository _ledgerRepository;
     private readonly LedgerValidator _ledgerValidator;
 
-    public TransferService(List<BankAccount> accounts)
+    public TransferService(
+        IBankAccountRepository accountRepository,
+        ITransactionRepository transactionRepository,
+        ILedgerRepository ledgerRepository)
     {
-        _accounts = accounts;
+        _accountRepository = accountRepository;
+        _transactionRepository = transactionRepository;
+        _ledgerRepository = ledgerRepository;
         _ledgerValidator = new LedgerValidator();
     }
 
-    public Task<Guid> TransferAsync(
-        Guid fromAccountId,
-        Guid toAccountId,
+    public async Task<TransferResult> TransferAsync(
+        string fromAccountNumber,
+        string toAccountNumber,
         decimal amount)
     {
-        if (fromAccountId == toAccountId)
-            throw new InvalidOperationException(
-                "Cannot transfer to the same account.");
-
         if (amount <= 0)
             throw new ArgumentException(
                 "Transfer amount must be greater than zero.");
 
-        var fromAccount = _accounts
-            .FirstOrDefault(x => x.Id == fromAccountId);
+        if (fromAccountNumber == toAccountNumber)
+            throw new InvalidOperationException(
+                "Cannot transfer to the same account.");
 
-        var toAccount = _accounts
-            .FirstOrDefault(x => x.Id == toAccountId);
+        var fromAccount =
+            await _accountRepository.GetByAccountNumberAsync(
+                fromAccountNumber);
+
+        var toAccount =
+            await _accountRepository.GetByAccountNumberAsync(
+                toAccountNumber);
 
         if (fromAccount == null)
             throw new InvalidOperationException(
@@ -48,29 +52,33 @@ public class TransferService : ITransferService
             throw new InvalidOperationException(
                 "Destination account not found.");
 
+        if (fromAccount.Id == toAccount.Id)
+            throw new InvalidOperationException(
+                "Cannot transfer to the same account.");
+
         var transaction = new Transaction(
             $"TXN-{Guid.NewGuid():N}",
-            fromAccountId,
-            toAccountId,
+            fromAccount.Id,
+            toAccount.Id,
             amount);
 
-        // Debit sender
+        // Debit source account
         fromAccount.Withdraw(amount);
 
-        // Credit receiver
+        // Credit destination account
         toAccount.Deposit(amount);
 
         var entries = new List<LedgerEntry>
         {
             new LedgerEntry(
                 transaction.Id,
-                fromAccountId,
+                fromAccount.Id,
                 "Debit",
                 amount),
 
             new LedgerEntry(
                 transaction.Id,
-                toAccountId,
+                toAccount.Id,
                 "Credit",
                 amount)
         };
@@ -79,9 +87,27 @@ public class TransferService : ITransferService
 
         transaction.MarkCompleted();
 
-        _transactions.Add(transaction);
-        _ledgerEntries.AddRange(entries);
+        await _transactionRepository.AddAsync(transaction);
 
-        return Task.FromResult(transaction.Id);
+        foreach (var entry in entries)
+        {
+            await _ledgerRepository.AddAsync(entry);
+        }
+
+        // Persist all changes together
+        await _accountRepository.SaveChangesAsync();
+
+        return new TransferResult
+        {
+            TransactionId = transaction.Id,
+            TransactionReference = transaction.TransactionReference,
+            FromAccountNumber = fromAccount.AccountNumber,
+            ToAccountNumber = toAccount.AccountNumber,
+            Amount = amount,
+            FromAccountBalance = fromAccount.Balance,
+            ToAccountBalance = toAccount.Balance,
+            Status = transaction.Status,
+            CreatedAtUtc = transaction.CreatedAtUtc
+        };
     }
 }

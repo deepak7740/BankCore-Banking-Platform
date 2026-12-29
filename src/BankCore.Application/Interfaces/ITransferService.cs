@@ -1,10 +1,11 @@
-﻿
+﻿using BankCore.Application.Models;
+
 namespace BankCore.Application.Interfaces;
 
 public interface ITransferService
 {
-    Task<Guid> TransferAsync(
-        Guid fromAccountId,
-        Guid toAccountId,
+    Task<TransferResult> TransferAsync(
+        string fromAccountNumber,
+        string toAccountNumber,
         decimal amount);
 }
