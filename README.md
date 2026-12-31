@@ -25,44 +25,57 @@ A secure banking backend application built using **ASP.NET Core Web API, .NET 10
 | Testing | xUnit, Moq |
 | DevOps | Docker, Docker Compose, Jenkins |
 | Version Control | Git, GitHub |
+| Cloud | AWS ECR |
 
 ## Architecture
 
 ```text
 BankCore
-├── BankCore.Domain
-├── BankCore.Application
-├── BankCore.Infrastructure
-├── BankCore.Api
-├── BankCore.Web
-├── BankCore.Worker
-└── BankCore.UnitTests
+├── src
+│   ├── BankCore.Domain
+│   ├── BankCore.Application
+│   ├── BankCore.Infrastructure
+│   ├── BankCore.Api
+│   ├── BankCore.Web
+│   └── BankCore.Worker
+├── tests
+│   └── BankCore.UnitTests
+├── deployment
+├── docs
+│   └── architecture
+└── BankCore.slnx
 ```
+
+For the detailed system architecture, see [System Architecture](docs/architecture/system-architecture.md).
 
 ## Getting Started
 
-**Prerequisites:** .NET 10 SDK, SQL Server or LocalDB, Docker Desktop.
+### Prerequisites
 
-Clone the repository:
+- .NET 10 SDK
+- SQL Server or LocalDB
+- Docker Desktop (for containerization)
+
+### Clone the repository
 
 ```bash
 git clone https://github.com/deepak7740/BankCore-Banking-Platform.git
 cd BankCore-Banking-Platform
 ```
 
-Build the solution:
+### Build the solution
 
 ```bash
 dotnet build BankCore.slnx
 ```
 
-Run unit tests:
+### Run unit tests
 
 ```bash
 dotnet test tests/BankCore.UnitTests/BankCore.UnitTests.csproj
 ```
 
-Run the API:
+### Run the API
 
 ```bash
 dotnet run --project src/BankCore.Api
@@ -78,21 +91,26 @@ Configure your local `.env` file with secure database and JWT credentials, then 
 docker compose up -d
 ```
 
-## CI/CD
+Never commit `.env` or production secrets to GitHub.
 
-Jenkins pipeline automates:
+## CI/CD Pipeline
 
-1. GitHub source checkout.
-2. .NET Release build.
-3. Unit test execution.
-4. Docker CLI verification.
-5. Docker image creation.
+Jenkins automates the following stages:
 
-## Future Enhancements
+1. Checkout source code from GitHub.
+2. Build the .NET solution in Release configuration.
+3. Execute unit tests.
+4. Verify Docker availability.
+5. Build the Docker image.
 
-- AWS ECR and EC2 deployment.
-- AWS RDS database hosting.
-- AWS S3 document storage.
-- AWS CloudWatch monitoring.
+The Docker image was successfully pushed to **AWS Elastic Container Registry (ECR)**.
 
-## Git
+AWS EC2 deployment was explored but is not currently running.
+
+## Project Documentation
+
+- [System Architecture](docs/architecture/system-architecture.md)
+
+## Repository
+
+[BankCore – GitHub](https://github.com/deepak7740/BankCore-Banking-Platform)
