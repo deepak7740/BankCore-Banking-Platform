@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="docker-compose.yml" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/BankCore.Api/BankCore.Api.csproj" />
     <Project Path="src/BankCore.Application/BankCore.Application.csproj" />
